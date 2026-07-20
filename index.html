@@ -1,0 +1,538 @@
+<title>Content Pipeline — Automation Case Study</title>
+<style>
+  :root {
+    --paper: #F7F5F0;
+    --ink: #1C1B19;
+    --ink-soft: #4A4842;
+    --rule: #D8D3C7;
+    --brass: #8B7355;
+    --brass-deep: #6B5740;
+    --signal: #4A5D52;
+    --signal-bg: #E4E9E1;
+    --warn: #B54B3A;
+    --warn-bg: #F3E3DE;
+    --card: #FFFFFF;
+    --shadow: rgba(28, 27, 25, 0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #17181B;
+      --ink: #EDEAE2;
+      --ink-soft: #A8A399;
+      --rule: #35342F;
+      --brass: #C9A876;
+      --brass-deep: #E0C08F;
+      --signal: #8FAE9C;
+      --signal-bg: #202823;
+      --warn: #D9836C;
+      --warn-bg: #2B211D;
+      --card: #1E1F22;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #17181B;
+    --ink: #EDEAE2;
+    --ink-soft: #A8A399;
+    --rule: #35342F;
+    --brass: #C9A876;
+    --brass-deep: #E0C08F;
+    --signal: #8FAE9C;
+    --signal-bg: #202823;
+    --warn: #D9836C;
+    --warn-bg: #2B211D;
+    --card: #1E1F22;
+    --shadow: rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="light"] {
+    --paper: #F7F5F0;
+    --ink: #1C1B19;
+    --ink-soft: #4A4842;
+    --rule: #D8D3C7;
+    --brass: #8B7355;
+    --brass-deep: #6B5740;
+    --signal: #4A5D52;
+    --signal-bg: #E4E9E1;
+    --warn: #B54B3A;
+    --warn-bg: #F3E3DE;
+    --card: #FFFFFF;
+    --shadow: rgba(28, 27, 25, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Sitka Text", Georgia, "Noto Serif", serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .display {
+    font-family: "Rockwell", "Roboto Slab", "Noto Serif", "Iowan Old Style", serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .mono {
+    font-family: "Cascadia Code", "SF Mono", "Consolas", "Liberation Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 4rem 1.75rem 6rem;
+  }
+
+  /* ---------- Header ---------- */
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-deep);
+    margin-bottom: 1.1rem;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 0 3px var(--signal-bg);
+    flex: none;
+  }
+
+  h1 {
+    font-size: clamp(2.1rem, 4.4vw, 3.15rem);
+    line-height: 1.06;
+    margin: 0 0 1.1rem;
+  }
+
+  .dek {
+    font-size: 1.14rem;
+    color: var(--ink-soft);
+    max-width: 60ch;
+    margin: 0 0 2.4rem;
+  }
+
+  .command-block {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    padding: 1.1rem 1.4rem;
+    font-size: 0.86rem;
+    overflow-x: auto;
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+  .command-block .prompt { color: var(--brass); }
+  .command-block .op { color: var(--ink-soft); }
+
+  /* ---------- Section labels ---------- */
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    margin: 3.6rem 0 1.4rem;
+  }
+  .section-head h2 {
+    font-size: 1.5rem;
+    margin: 0;
+  }
+  .section-head .rule {
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  p.lede {
+    color: var(--ink-soft);
+    max-width: 66ch;
+    margin: 0 0 0.5rem;
+  }
+
+  /* ---------- Pipeline ---------- */
+
+  .pipeline {
+    position: relative;
+    margin-top: 2.2rem;
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: 1.4rem;
+    padding-bottom: 2.2rem;
+  }
+  .stage:last-child { padding-bottom: 0; }
+
+  .stage-rail {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+  .stage-num {
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1.5px solid var(--brass);
+    color: var(--brass-deep);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-weight: 600;
+    font-size: 1.05rem;
+    z-index: 1;
+    flex: none;
+  }
+  .stage-rail::after {
+    content: "";
+    position: absolute;
+    top: 3.2rem;
+    bottom: -2.2rem;
+    left: 50%;
+    width: 1.5px;
+    background: var(--rule);
+    transform: translateX(-50%);
+  }
+  .stage:last-child .stage-rail::after { display: none; }
+
+  .stage-card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 1.5rem 1.7rem 1.7rem;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+
+  .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .stage-name {
+    font-size: 1.2rem;
+    margin: 0;
+  }
+
+  .stage-file {
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.78rem;
+    color: var(--brass-deep);
+    background: color-mix(in srgb, var(--brass) 12%, transparent);
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .stage-desc {
+    color: var(--ink-soft);
+    margin: 0.5rem 0 1.1rem;
+    max-width: 62ch;
+  }
+
+  .io-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    margin-bottom: 1.15rem;
+    flex-wrap: wrap;
+  }
+  .io-row .arrow { color: var(--rule); }
+  .io-tag {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.18rem 0.5rem;
+  }
+
+  .detail {
+    display: flex;
+    gap: 0.7rem;
+    background: var(--signal-bg);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    align-items: flex-start;
+  }
+  .detail.warn { background: var(--warn-bg); }
+  .detail-mark {
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--signal);
+    flex: none;
+    padding-top: 0.15rem;
+  }
+  .detail.warn .detail-mark { color: var(--warn); }
+  .detail-text {
+    font-size: 0.9rem;
+    color: var(--ink);
+    margin: 0;
+  }
+  .detail-text code {
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.84em;
+    background: var(--card);
+    padding: 0.05rem 0.35rem;
+    border-radius: 3px;
+  }
+
+  /* ---------- Output sample ---------- */
+
+  .sample {
+    margin-top: 3.4rem;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .sample-bar {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.7rem 1.3rem;
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: space-between;
+  }
+  .sample-bar .dim { color: var(--brass); }
+  .sample-body { padding: 1.6rem 1.7rem 1.8rem; }
+  .sample-h { font-size: 1.15rem; margin: 0 0 0.7rem; }
+  .sample-body p { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.96rem; }
+  .sample-body p:last-child { margin-bottom: 0; }
+
+  .social-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1.4rem;
+  }
+  @media (max-width: 620px) { .social-pair { grid-template-columns: 1fr; } }
+  .social-card {
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+  }
+  .social-label {
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass-deep);
+    margin: 0 0 0.5rem;
+  }
+  .social-card p { margin: 0; font-size: 0.88rem; color: var(--ink); }
+
+  /* ---------- Why it holds up ---------- */
+
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.1rem;
+    margin-top: 1.6rem;
+  }
+  @media (max-width: 720px) { .principles { grid-template-columns: 1fr; } }
+  .principle {
+    border-top: 2px solid var(--brass);
+    padding-top: 0.9rem;
+  }
+  .principle h3 {
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+  }
+  .principle p {
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  /* ---------- Footer ---------- */
+
+  .colophon {
+    margin-top: 4rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--rule);
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  a { color: var(--brass-deep); }
+
+  ::selection { background: var(--brass); color: var(--paper); }
+</style>
+
+<div class="wrap">
+
+  <div class="eyebrow">automation case study · production system</div>
+  <h1 class="display">A five-feed pipeline that turns raw RSS into publish-ready drafts</h1>
+  <p class="dek">Three Python scripts, chained in sequence, run once a week and hand off a finished content package — newsletter, LinkedIn posts, tweets — with zero manual drafting. Built to show what deterministic execution plus AI reasoning looks like when the boundary between them is deliberate.</p>
+
+  <div class="command-block mono">
+    <span class="prompt">$</span> python scrape_rss_feeds.py <span class="op">&&</span> python curate_content.py <span class="op">&&</span> python draft_content.py
+  </div>
+
+  <div class="section-head">
+    <h2 class="display">The architecture problem</h2>
+    <div class="rule"></div>
+  </div>
+  <p class="lede">Handing an LLM the whole job — read feeds, decide what matters, write copy, publish it — compounds error at every step. If each step lands at 90% accuracy, five chained steps land under 60%. The fix isn't a smarter prompt. It's giving the model only the steps that actually require judgment, and letting plain code own everything that doesn't.</p>
+  <p class="lede">So the pipeline splits cleanly: <strong>scraping and delivery are scripted and deterministic</strong>, <strong>curation and drafting are where the model is actually asked to think.</strong> Below is what each of the three stages does, in order — this is a real dependency chain, not an arbitrary list.</p>
+
+  <div class="section-head">
+    <h2 class="display">The pipeline</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="pipeline">
+
+    <div class="stage">
+      <div class="stage-rail"><div class="stage-num">1</div></div>
+      <div class="stage-card">
+        <div class="stage-top">
+          <h3 class="stage-name display">Scrape</h3>
+          <span class="stage-file">scrape_rss_feeds.py</span>
+        </div>
+        <p class="stage-desc">Pulls five industry feeds, drops anything older than seven days, and fetches each article's full body — not just the RSS summary — by stripping nav, headers, and scripts out of the raw HTML.</p>
+        <div class="io-row">
+          <span class="io-tag">5 RSS feeds</span>
+          <span class="arrow">→</span>
+          <span class="io-tag">scraped_YYYYMMDD.json</span>
+          <span class="arrow">→</span>
+          <span class="io-tag">60–100 articles</span>
+        </div>
+        <div class="detail">
+          <span class="detail-mark">Resilience</span>
+          <p class="detail-text">One feed has a broken SSL cert chain on Windows — <code>feedparser</code> silently swallows the error and returns zero entries. The fix: fetch raw bytes first with verification relaxed, then hand the bytes to <code>feedparser</code>. One feed failing doesn't take down the other four.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-rail"><div class="stage-num">2</div></div>
+      <div class="stage-card">
+        <div class="stage-top">
+          <h3 class="stage-name display">Curate</h3>
+          <span class="stage-file">curate_content.py</span>
+        </div>
+        <p class="stage-desc">Sends articles to Claude in batches of ten against an explicit include/exclude rubric — global relevance, data-backed, no press-release dressing — and gets back a relevance score per article, not just a keep/discard flag.</p>
+        <div class="io-row">
+          <span class="io-tag">scraped json</span>
+          <span class="arrow">→</span>
+          <span class="io-tag">Claude, batches of 10</span>
+          <span class="arrow">→</span>
+          <span class="io-tag">curated_YYYYMMDD.json</span>
+        </div>
+        <div class="detail">
+          <span class="detail-mark">Judgment, bounded</span>
+          <p class="detail-text">The model scores 1–10 and gives a one-line reason per article — sorted descending, capped to the top 8. If fewer than 6 pass, the script warns rather than silently shipping a thin week. The rubric, not the model's mood, decides what's in.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-rail"><div class="stage-num">3</div></div>
+      <div class="stage-card">
+        <div class="stage-top">
+          <h3 class="stage-name display">Draft &amp; publish</h3>
+          <span class="stage-file">draft_content.py</span>
+        </div>
+        <p class="stage-desc">Writes one synthesized newsletter across all curated stories, then a LinkedIn post and a tweet per article, and pushes the entire package straight into a Notion page — no copy-paste step.</p>
+        <div class="io-row">
+          <span class="io-tag">curated json</span>
+          <span class="arrow">→</span>
+          <span class="io-tag">1 + N Claude calls</span>
+          <span class="arrow">→</span>
+          <span class="io-tag">Notion page</span>
+        </div>
+        <div class="detail warn">
+          <span class="detail-mark">Credit safety net</span>
+          <p class="detail-text">Every draft is written to a local backup <em>before</em> the Notion write. If the Notion call fails on credentials or a network blip, the script detects the existing backup and re-runs Notion-only — it will never re-spend Claude credits redrafting content that already exists.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="section-head">
+    <h2 class="display">What comes out the other end</h2>
+    <div class="rule"></div>
+  </div>
+  <p class="lede">One representative slice of a real week's output — synthesized newsletter copy, then the per-article social pair, all tone-governed by a single brief baked into the prompt (no em dashes, no "excited to share," no buzzword stacking).</p>
+
+  <div class="sample">
+    <div class="sample-bar">
+      <span>Notion workspace <span class="dim">·</span> Week of 2026-07-06</span>
+      <span class="dim">auto-generated</span>
+    </div>
+    <div class="sample-body">
+      <h3 class="sample-h display">Return-to-office mandates are quietly becoming a hiring filter</h3>
+      <p>Three of this week's stories point the same direction: companies enforcing strict in-office rules are watching their strongest candidates route around them entirely, not push back on them. The pattern isn't resistance, it's substitution.</p>
+      <p>If you're hiring or being hired into a hybrid team, that's the number worth tracking — not who's complying, but who's already gone somewhere that never asked.</p>
+
+      <div class="social-pair">
+        <div class="social-card">
+          <p class="social-label">LinkedIn</p>
+          <p>Nobody's fighting the return-to-office mandate anymore. They're just not applying. Three separate reports this week show the same quiet pattern: strict in-office policies aren't changing minds, they're changing candidate pools. What's your team seeing on the hiring side?</p>
+        </div>
+        <div class="social-card">
+          <p class="social-label">Tweet</p>
+          <p>RTO mandates aren't losing the argument. They're losing the applicant pool before the argument starts. #futureofwork</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2 class="display">Why the split holds up</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="principles">
+    <div class="principle">
+      <h3 class="display">Code owns retrieval</h3>
+      <p>Fetching, parsing, retrying, and file I/O are fully deterministic. The SSL workaround for one broken feed was a code fix, not a prompt tweak — it needed to be tested and verified, not reasoned about.</p>
+    </div>
+    <div class="principle">
+      <h3 class="display">The model owns judgment</h3>
+      <p>Deciding whether a story is global-relevant or US-centric fluff is exactly the kind of call that resists a regex. That's the one place reasoning is worth the token spend.</p>
+    </div>
+    <div class="principle">
+      <h3 class="display">Every API call is a cost decision</h3>
+      <p>Curation and drafting spend real credits. The backup-and-resume logic means a crash mid-run costs a retry, never a re-draft.</p>
+    </div>
+  </div>
+
+  <div class="colophon mono">
+    <span>WAT framework — Workflows / Agents / Tools</span>
+    <span>feedparser · anthropic sdk · notion-client</span>
+  </div>
+
+</div>
